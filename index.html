@@ -1,0 +1,598 @@
+    <!DOCTYPE html>
+    <html lang="vi">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Lực Lê</title>
+        <!-- Tải Tailwind CSS -->
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+        <style>
+            body {
+                font-family: 'Inter', sans-serif;
+                background-color: #d8afd8;
+            }
+            .correct-answer {
+                background-color: #d1fae5; /* Màu xanh nhạt */
+                border-color: #10b981;
+                color: #065f46;
+            }
+            .wrong-answer {
+                background-color: #fee2e2; /* Màu đỏ nhạt */
+                border-color: #ef4444;
+                color: #991b1b;
+            }
+            .correct-choice {
+                background-color: #22c55e; /* Màu xanh lá cây đậm cho đáp án đúng */
+                color: white;
+                font-weight: 700;
+            }
+            .sticky-nav {
+                position: sticky;
+                top: 0;
+                z-index: 50;
+            }
+        </style>
+    </head>
+    <body class="selection:bg-indigo-200">
+
+        <!-- THANH ĐIỀU HƯỚNG CỐ ĐỊNH -->
+        <header class="sticky-nav bg-white shadow-lg">
+            <!-- Sử dụng flex-col trên mobile, flex-row trên desktop. justify-between để dàn đều 3 phần. -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row justify-between items-center space-y-3 sm:space-y-0">
+                
+                <!-- 1. Lời chào và Tiêu đề Ứng dụng (Trái) -->
+                <div class="flex flex-col items-center sm:items-start space-y-0.5">
+                    <!-- Đã đặt h2 lên đầu tiên và thêm màu sắc để làm nổi bật lời chúc -->
+                    <h2 class="text-sm font-semibold text-pink-600 tracking-wide uppercase">Chúc Thanh Hương Ôn tập tốt !!!</h2>
+                    <h1 id="current-title" class="text-xl sm:text-2xl font-extrabold text-gray-800">Trắc Nghiệm Ôn Tập</h1>
+                </div>
+                
+                <!-- 2. Bộ lọc Chương (Giữa - Tự động xuống dòng trên mobile) -->
+                <div id="nav-buttons" class="flex flex-wrap justify-evenly gap-2 sm:gap-4 w-full sm:max-w-xl">
+                    <button data-chapter="1_1" class="nav-btn bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded-full text-sm font-medium transition duration-150 shadow-md">Chương 1 (1-25)</button>
+                    <button data-chapter="1_2" class="nav-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-800 px-3 py-1 rounded-full text-sm font-medium transition duration-150">Chương 1 (26-50)</button>
+                    <button data-chapter="2_1" class="nav-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-800 px-3 py-1 rounded-full text-sm font-medium transition duration-150">Chương 2 (1-35)</button>
+                    <button data-chapter="2_2" class="nav-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-800 px-3 py-1 rounded-full text-sm font-medium transition duration-150">Chương 2 (36-70)</button>
+                    <button data-chapter="3_1" class="nav-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-800 px-3 py-1 rounded-full text-sm font-medium transition duration-150">Chương 3 (Toàn bộ)</button>
+                </div>
+                
+                <!-- 3. Nút Tính năng (Làm lại) (Phải) -->
+                <button id="reset-button" class="bg-red-500 hover:bg-red-600 text-white px-4 py-1.5 rounded-full text-sm font-medium transition duration-150 shadow-md flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0112.513 4.414 1 1 0 01-.64 1.353l-.09.066a1 1 0 01-1.282-.187A5.002 5.002 0 005.101 7H7a1 1 0 010 2H3a1 1 0 01-1-1V3a1 1 0 011-1h1zm12.513 8.414a7.002 7.002 0 01-12.513 4.414V17a1 1 0 01-1 1H3a1 1 0 01-1-1v-4a1 1 0 011-1h4a1 1 0 010 2H5.101a5.002 5.002 0 009.798-3.953 1 1 0 011.353-.64l.066-.09a1 1 0 01.187 1.282z" clip-rule="evenodd" />
+                    </svg>
+                    Làm lại phần
+                </button>
+            </div>
+        </header>
+
+        <!-- KHU VỰC HIỂN THỊ CHÍNH -->
+        <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- BẢNG ĐIỂM -->
+            <div id="score-card" class="bg-yellow-50 border-2 border-yellow-300 rounded-lg p-4 mb-6 shadow-lg">
+                <p class="text-lg font-semibold text-yellow-800">
+                    Điểm số hiện tại: <span id="current-score" class="text-2xl font-bold">0/0</span>
+                </p>
+                <p class="text-sm text-yellow-700 mt-1">Kết quả được lưu tự động cho phần này.</p>
+            </div>
+            
+            <!-- HIỂN THỊ CÂU HỎI -->
+            <div id="question-container" class="space-y-8">
+                <!-- Nội dung câu hỏi sẽ được chèn vào đây bởi JavaScript -->
+            </div>
+
+        
+            
+        </main>
+
+        <script>
+            // ##########################################################################
+            // #                            DỮ LIỆU CÂU HỎI                             #
+            // ##########################################################################
+            const QUESTION_DATA = {
+                "Chương 1": [
+                    { id: 1, q: "Nguồn gốc cơ bản của Thể dục thể thao là gì?", options: ["Trong quá trình tiến hóa từ vượn thành người.", "Trong quá trình lao động và sản xuất.", "Phục vụ cho cuộc sống tương lai và đặc biệt cho thế hệ trẻ.", "Phục vụ cho quá trình đấu tranh đi xâm chiếm lãnh thổ."], correct: "Trong quá trình lao động và sản xuất." },
+                    { id: 2, q: "Trong thời kỳ Phong kiến ở Việt Nam, Môn Võ được giảng dạy ở đâu?", options: ["Võ học sở hoặc Giảng đường Võ.", "Trong quân đội.", "Trong các trường học.", "Trong quân đội và trong các trường học."], correct: "Võ học sở hoặc Giảng đường Võ." },
+                    { id: 3, q: "Trong Nhà nước Quân chủ Việt Nam, các môn thể thao thường được tập luyện là gì?", options: ["Môn bắn cung - nỏ, đá cầu, trò chơi với quả cầu.", "Vật, võ, đua thuyền.", "Vật, võ và trò chơi với quả cầu.", "Môn vật, võ, đua thuyền, bắn cung - nỏ, đá cầu và trò chơi với quả cầu."], correct: "Môn vật, võ, đua thuyền, bắn cung - nỏ, đá cầu và trò chơi với quả cầu." },
+                    { id: 4, q: "Nhà Thể dục Trung ương thuộc Bộ Thanh niên thành lập vào năm 1946 nhằm mục đích gì?", options: ["Tăng cường sức khỏe.", "Tăng bổ sức khỏe toàn dân, cải tạo nòi giống Việt Nam.", "Phát triển các môn thể thao dân tộc.", "Để toàn đân có thể tham gia tập luyện Thể thao."], correct: "Tăng bổ sức khỏe toàn dân, cải tạo nòi giống Việt Nam." },
+                    { id: 5, q: "Dựa vào kiến thức đã học, vậy theo em TDTT có tất cả bao nhiêu chức năng?", options: ["5.", "6.", "7.", "8."], correct: "7." },
+                    // ... Thêm các câu hỏi Chương 1 còn lại (tổng 50 câu)
+                    { id: 6, q: "Chức năng nào có vai trò quan trọng nhất trong những chức năng của TDTT?", options: ["Chức năng giáo dục", "Chức năng văn hóa", "Chức năng thể chất", "Chức năng kinh tế"], correct: "Chức năng thể chất" },
+                    { id: 7, q: "Chức năng nào giúp người tập hiểu rõ hơn về các quy luật tự nhiên, xã hội và nhân văn?", options: ["Chức năng giáo dục", "Chức năng văn hóa", "Chức năng thể chất", "Chức năng kinh tế"], correct: "Chức năng giáo dục" },
+                    { id: 8, q: "Thành tựu nào của TDTT giúp khẳng định vị thế và uy tín quốc tế của một quốc gia?", options: ["Chức năng xã hội", "Chức năng chính trị", "Chức năng kinh tế", "Chức năng giải trí"], correct: "Chức năng chính trị" },
+                    { id: 9, q: "Yếu tố nào không phải là thành tố cơ bản của Phong trào Olympic?", options: ["Thể thao", "Văn hóa", "Giáo dục", "Kinh tế"], correct: "Kinh tế" },
+                    { id: 10, q: "Thể dục thể thao là phương tiện để tăng cường sức khỏe, tăng cường thể chất và:", options: ["Nâng cao năng lực trí tuệ.", "Phát triển tính cách.", "Đạt thành tích cao.", "Tất cả các ý trên."], correct: "Tất cả các ý trên." },
+                    
+                    // Câu 11 - 25
+                    { id: 11, q: "Khái niệm Thể dục thể thao bao gồm những yếu tố nào?", options: ["Thể dục và Thể thao", "Hoạt động thể chất và văn hóa", "Rèn luyện sức khỏe và thi đấu", "Tất cả các ý trên."], correct: "Thể dục và Thể thao" },
+                    { id: 12, q: "Mục đích cuối cùng của GDTC là gì?", options: ["Đạt huy chương", "Phát triển toàn diện về thể chất và tinh thần", "Kiếm tiền từ thể thao", "Chơi cho vui"], correct: "Phát triển toàn diện về thể chất và tinh thần" },
+                    { id: 13, q: "Các môn thể thao trong chương trình GDTC ở trường học thường tập trung vào:", options: ["Thể thao chuyên nghiệp", "Thể thao quần chúng và rèn luyện sức khỏe", "Thể thao mạo hiểm", "Thể thao điện tử"], correct: "Thể thao quần chúng và rèn luyện sức khỏe" },
+                    { id: 14, q: "Thuật ngữ 'Thể dục' thường đề cập đến:", options: ["Hoạt động thi đấu chuyên nghiệp", "Các bài tập nhằm cải thiện sức khỏe và hình thể", "Các trò chơi dân gian", "Các hoạt động giải trí"], correct: "Các bài tập nhằm cải thiện sức khỏe và hình thể" },
+                    { id: 15, q: "Đặc điểm cơ bản của 'Thể thao' là:", options: ["Tính đơn giản và giải trí", "Tính thi đấu, cạnh tranh và đạt thành tích cao", "Tính tự phát và không quy tắc", "Tính cá nhân tuyệt đối"], correct: "Tính thi đấu, cạnh tranh và đạt thành tích cao" },
+                    { id: 16, q: "Yếu tố nào sau đây là yếu tố ngoại sinh ảnh hưởng đến sự phát triển thể chất?", options: ["Di truyền", "Tình trạng sức khỏe", "Chế độ dinh dưỡng và tập luyện", "Giới tính"], correct: "Chế độ dinh dưỡng và tập luyện" },
+                    { id: 17, q: "Vai trò của GDTC trong việc phòng chống bệnh tật là gì?", options: ["Chỉ dành cho người khỏe mạnh", "Tăng cường hệ miễn dịch và chức năng các cơ quan", "Không có tác dụng y học", "Chỉ làm giảm cân"], correct: "Tăng cường hệ miễn dịch và chức năng các cơ quan" },
+                    { id: 18, q: "Phẩm chất ý chí được hình thành qua hoạt động TDTT là:", options: ["Tính ích kỷ", "Tính thụ động", "Tính kiên trì, tự chủ và dũng cảm", "Tính dựa dẫm"], correct: "Tính kiên trì, tự chủ và dũng cảm" },
+                    { id: 19, q: "Yếu tố nào làm nên sự khác biệt giữa Thể thao chuyên nghiệp và Thể thao quần chúng?", options: ["Sử dụng dụng cụ đắt tiền", "Mục tiêu đạt thành tích tối đa và tính chất nghề nghiệp", "Số lượng người tham gia", "Thời gian tập luyện"], correct: "Mục tiêu đạt thành tích tối đa và tính chất nghề nghiệp" },
+                    { id: 20, q: "Các hoạt động TDTT thời kỳ nguyên thủy chủ yếu phục vụ cho mục đích:", options: ["Giải trí và biểu diễn", "Sinh tồn (săn bắt, hái lượm, chiến đấu)", "Xây dựng các công trình", "Học tập"], correct: "Sinh tồn (săn bắt, hái lượm, chiến đấu)" },
+                    { id: 21, q: "Trong lịch sử, Olympic cổ đại gắn liền với:", options: ["Văn hóa Hy Lạp cổ đại và lễ hội tôn giáo", "Đế chế La Mã", "Thời kỳ Trung Cổ", "Thời kỳ Khai Sáng"], correct: "Văn hóa Hy Lạp cổ đại và lễ hội tôn giáo" },
+                    { id: 22, q: "Ai là người có công khôi phục Thế vận hội Olympic hiện đại?", options: ["Pierre de Coubertin", "Baron de Coubertin", "Coubertin", "Tất cả đều đúng"], correct: "Tất cả đều đúng" },
+                    { id: 23, q: "Lễ hội TDTT đầu tiên ở Việt Nam sau Cách mạng tháng Tám là:", options: ["Đại hội TDTT toàn quốc 1950", "Hội khỏe Phù Đổng", "Giải Việt dã Báo Tiền Phong", "Tết Độc lập 1945"], correct: "Giải Việt dã Báo Tiền Phong" },
+                    { id: 24, q: "Ngày truyền thống Thể dục thể thao Việt Nam là ngày nào?", options: ["2 tháng 9", "19 tháng 5", "27 tháng 3", "30 tháng 4"], correct: "27 tháng 3" },
+                    { id: 25, q: "Tư tưởng cốt lõi của GDTC là gì?", options: ["Phát triển cơ bắp", "Phát triển toàn diện con người (thể chất, trí tuệ, đạo đức)", "Chỉ dạy kỹ năng vận động", "Giảm cân"], correct: "Phát triển toàn diện con người (thể chất, trí tuệ, đạo đức)" },
+
+                    // Câu 26 - 50 (Phần 2)
+                    { id: 26, q: "Hệ thống tri thức về TDTT được tích lũy từ đâu?", options: ["Từ kinh nghiệm tập luyện của cá nhân", "Từ các nghiên cứu khoa học và thực tiễn hoạt động TDTT", "Từ sách báo", "Từ các huấn luyện viên"], correct: "Từ các nghiên cứu khoa học và thực tiễn hoạt động TDTT" },
+                    { id: 27, q: "Yếu tố nào khiến thể chất con người phát triển không cân đối?", options: ["Lao động nặng", "Tập luyện sai cách, môi trường xã hội", "Chế độ dinh dưỡng", "Ý thức bản thân"], correct: "Tập luyện sai cách, môi trường xã hội" },
+                    { id: 28, q: "Chiều cao của con người được chi phối bởi yếu tố nào nhiều nhất?", options: ["Tập luyện", "Dinh dưỡng", "Bẩm sinh, di truyền", "Tính chất các bài tập"], correct: "Bẩm sinh, di truyền" },
+                    { id: 29, q: "Nhân tố nào có thể khắc phục, sửa chữa được những lệch lạc về thể chất?", options: ["Gia đình", "Giáo dục thể chất", "Môi trường", "Môi trường sống và xã hội tác động"], correct: "Giáo dục thể chất" },
+                    { id: 30, q: "Yếu tố nào không nằm trong thành phần của Thể dục thể thao?", options: ["Giáo dục thể chất", "Thể thao thành tích cao", "Thể thao giải trí", "Thể thao điện tử"], correct: "Thể thao điện tử" },
+                    { id: 31, q: "Vai trò của TDTT đối với lao động là gì?", options: ["Làm tăng gánh nặng cho cơ thể", "Chuẩn bị thể lực cho lao động, tăng năng suất và hiệu quả làm việc", "Không liên quan", "Chỉ là nghỉ ngơi"], correct: "Chuẩn bị thể lực cho lao động, tăng năng suất và hiệu quả làm việc" },
+                    { id: 32, q: "Chức năng xã hội của TDTT bao gồm:", options: ["Tăng cường sức khỏe cá nhân", "Giao lưu văn hóa, đoàn kết, hòa nhập xã hội", "Chỉ là thi đấu", "Chỉ là giải trí"], correct: "Giao lưu văn hóa, đoàn kết, hòa nhập xã hội" },
+                    { id: 33, q: "TDTT giúp phát triển khả năng chịu đựng và làm việc trong trạng thái:", options: ["Mệt mỏi", "Mất trọng lượng trong không gian và chịu đựng áp suất cao", "Bình thường", "Căng thẳng"], correct: "Mất trọng lượng trong không gian và chịu đựng áp suất cao" },
+                    { id: 34, q: "Các hoạt động TDTT có thể giúp điều chỉnh và phát triển:", options: ["Tình cảm", "Tính cách, ý chí và đạo đức", "Trí nhớ", "Sự thông minh"], correct: "Tính cách, ý chí và đạo đức" },
+                    { id: 35, q: "Khi tập luyện TDTT, cơ thể tạo ra endorphin giúp:", options: ["Tăng cảm giác đau", "Giảm stress và tăng cảm giác hạnh phúc", "Buồn ngủ", "Tăng cảm giác đói"], correct: "Giảm stress và tăng cảm giác hạnh phúc" },
+                    
+                    // Câu 36 - 50 (Tiếp theo)
+                    { id: 36, q: "Mục đích cơ bản của hoạt động Thể dục thể thao là:", options: ["Phát triển kinh tế", "Tăng cường sức khỏe, hoàn thiện thể chất và nhân cách", "Đạt thành tích cao", "Phục vụ chính trị"], correct: "Tăng cường sức khỏe, hoàn thiện thể chất và nhân cách" },
+                    { id: 37, q: "Giáo dục thể chất là một phần của:", options: ["Giáo dục đào tạo", "Giáo dục chung", "Giáo dục thẩm mỹ", "Tất cả các ý trên"], correct: "Giáo dục chung" },
+                    { id: 38, q: "TDTT giúp con người đối phó với:", options: ["Các thách thức trong cuộc sống", "Các vấn đề về kinh tế", "Các vấn đề về chính trị", "Các vấn đề về tôn giáo"], correct: "Các thách thức trong cuộc sống" },
+                    { id: 39, q: "Phong trào Olympic có khẩu hiệu là:", options: ["Nhanh hơn, Cao hơn, Mạnh mẽ hơn", "Citius, Altius, Fortius", "Nhanh hơn, Cao hơn, Mạnh hơn - Cùng nhau", "Tất cả đều đúng"], correct: "Nhanh hơn, Cao hơn, Mạnh hơn - Cùng nhau" },
+                    { id: 40, q: "Hành vi nào thể hiện văn hóa TDTT?", options: ["Ném rác bừa bãi khi thi đấu", "Chửi bới đối thủ", "Cổ vũ văn minh, tôn trọng đối thủ và trọng tài", "Gian lận"], correct: "Cổ vũ văn minh, tôn trọng đối thủ và trọng tài" },
+                    { id: 41, q: "Chức năng thể chất của TDTT giúp:", options: ["Phát triển trí tuệ", "Phát triển toàn diện các tố chất thể lực", "Phát triển khả năng ngôn ngữ", "Phát triển khả năng nghệ thuật"], correct: "Phát triển toàn diện các tố chất thể lực" },
+                    { id: 42, q: "TDTT được coi là một công cụ:", options: ["Kinh tế", "Văn hóa", "Chính trị", "Tất cả các ý trên"], correct: "Tất cả các ý trên" },
+                    { id: 43, q: "Việc tập luyện quá mức (quá tải) có thể dẫn đến:", options: ["Tăng cơ nhanh chóng", "Chấn thương, suy giảm sức khỏe và hiệu suất", "Tăng khả năng chịu đựng", "Giảm cân nhanh"], correct: "Chấn thương, suy giảm sức khỏe và hiệu suất" },
+                    { id: 44, q: "Bạn A bị gù lưng do ngồi học sai tư thế, mẹ bạn A muốn cho con đi học Bóng Rổ để khắc phục điều này. Theo bạn đi học Bóng rổ có thể khắc phục được đúng hay sai?", options: ["Đúng", "Sai"], correct: "Đúng" },
+                    { id: 45, q: "Dưới tác động của GDTC ta có thể tạo được những phẩm chất mới mà bẩm sinh di truyền không để lại?", options: ["Khả năng chịu đựng và làm việc trong trạng thái mất trọng lượng trong không gian và chịu đựng áp suất cao.", "Khả năng làm việc trong công việc.", "Chịu áp suốt cao.", "Khả năng chịu đựng và làm việc trong trạng thái mất trọng lượng trong không gian và chịu đựng áp suất thấp."], correct: "Khả năng chịu đựng và làm việc trong trạng thái mất trọng lượng trong không gian và chịu đựng áp suất cao." },
+                    { id: 46, q: "Yếu tố nào khiến thể chất con người phát triển lệch lạc, không cân đối?", options: ["Tập luyện sai cách, môi trường xã hội.", "Lao động nặng.", "Tập luyện sai cách.", "Ý thưc và trách nhiệm của bản thân."], correct: "Tập luyện sai cách, môi trường xã hội." },
+                    { id: 47, q: "Chiều cao của con người được chi phối bởi yếu tố nào nhiều nhất?", options: ["Tập luyện.", "Dinh dưỡng.", "Bẩm sinh, di truyền.", "Tính chất các bài tập ."], correct: "Bẩm sinh, di truyền." },
+                    { id: 48, q: "Nhân tố nào có thể khắc phục, sửa chữa được những lệch lạc về thể chất do lao động hoặc những hoạt động sống khác gây nên?", options: ["Gia đình.", "Giáo dục thể chất.", "Môi trường.", "Môi trường sống và xã hội tác động."], correct: "Giáo dục thể chất." },
+                    { id: 49, q: "Nhân tố...", options: ["Tập luyện", "Dinh dưỡng", "Bẩm sinh, di truyền", "Tính chất các bài tập"], correct: "Tập luyện" }, // Câu hỏi thiếu nội dung, giả định đáp án
+                    { id: 50, q: "Mục đích của việc khởi động trước khi tập luyện TDTT là gì?", options: ["Tiết kiệm năng lượng", "Làm nóng cơ thể, tăng nhịp tim, phòng tránh chấn thương", "Làm mát cơ thể", "Chỉ để kéo dãn cơ"], correct: "Làm nóng cơ thể, tăng nhịp tim, phòng tránh chấn thương" },
+                ],
+                
+                "Chương 2": [
+                    { id: 1, q: "Tác dụng của vệ sinh thể dục thể thao đối với người tập là gì?", options: ["Giúp cho người tập hình thành lối sống lành mạnh, biết cách ứng dụng các biện pháp vệ sinh và yếu tố môi trường vào quá trình giáo dục thể chất cũng như trong các hoạt động TDTT quần chúng. ", "Giúp cho người tập hình thành lối sống lành mạnh.", "Giúp cho người tập biết cách ứng dụng các biện pháp vệ sinh và yếu tố môi trường vào quá trình giáo dục thể chất cũng như trong các hoạt động TDTT.", "Giúp cho người tập biết cách áp dụng những yếu tố môi trường vào quá trình giáo dục thể chất."], correct: "Giúp cho người tập hình thành lối sống lành mạnh, biết cách ứng dụng các biện pháp vệ sinh và yếu tố môi trường vào quá trình giáo dục thể chất cũng như trong các hoạt động TDTT quần chúng. " },
+                    { id: 2, q: "Các yếu tố của yêu cầu về chế độ sinh hoạt trong vệ sinh TDTT là gì?", options: ["Chế độ ăn, chế độ uống.", "Chế độ ngủ, chế độ tắm.", "Chế độ ăn, uống, ngủ và tắm.", "Chế độ ngủ, ăn và tắm."], correct: "Chế độ ăn, uống, ngủ và tắm." },
+                    { id: 3, q: "Theo bạn sau khi ăn no xong ta không nên tập TDTT ngay, vi sao?", options: ["Máu từ cơ quan nội tạng (gan, thận, dạ dày, ruột, tụy tạng...) sẽ dồn đến cơ quan vận động làm ảnh hưởng đến dạ dày và cơ quan tiêu hoá như ức chế quá trình tiêu hoá, sự tiết dịch tiêu hoá bị rối loạn . Dạ dày đầy thức ăn mà vận động thì sẽ gây cảm giác đau tức khó chịu đồng thời lại đẩy cơ hoành lên cao làm cản trở hô hấp tuần hoàn.", "Khi tập các trung tâm vận động và hô hấp ức chế mạnh"], correct: "Máu từ cơ quan nội tạng (gan, thận, dạ dày, ruột, tụy tạng...) sẽ dồn đến cơ quan vận động làm ảnh hưởng đến dạ dày và cơ quan tiêu hoá như ức chế quá trình tiêu hoá, sự tiết dịch tiêu hoá bị rối loạn . Dạ dày đầy thức ăn mà vận động thì sẽ gây cảm giác đau tức khó chịu đồng thời lại đẩy cơ hoành lên cao làm cản trở hô hấp tuần hoàn." },
+                    // ... Thêm 67 câu hỏi còn lại
+                    { id: 4, q: "Thời gian nghỉ ngơi giữa các buổi tập luyện nên là bao lâu?", options: ["1 giờ", "24 - 48 giờ", "3 ngày", "1 tuần"], correct: "24 - 48 giờ" },
+                    { id: 5, q: "Lượng nước cần thiết cho người tập luyện TDTT so với người bình thường là:", options: ["Ít hơn", "Nhiều hơn", "Bằng nhau", "Không cần nước"], correct: "Nhiều hơn" },
+                    { id: 6, q: "Loại chất dinh dưỡng nào cần được bổ sung nhiều nhất sau khi tập luyện cường độ cao?", options: ["Chất béo", "Carbohydrate (tinh bột)", "Protein (đạm)", "Vitamin"], correct: "Carbohydrate (tinh bột)" },
+                    { id: 7, q: "Vệ sinh cá nhân trong TDTT bao gồm những gì?", options: ["Chỉ tắm rửa", "Vệ sinh da, răng miệng, quần áo, dụng cụ", "Chỉ thay quần áo", "Chỉ cắt móng tay"], correct: "Vệ sinh da, răng miệng, quần áo, dụng cụ" },
+                    { id: 8, q: "Tại sao cần phải làm vệ sinh môi trường tập luyện?", options: ["Vì luật quy định", "Để phòng tránh chấn thương, nhiễm trùng và bệnh tật", "Để đẹp mắt", "Không cần thiết"], correct: "Để phòng tránh chấn thương, nhiễm trùng và bệnh tật" },
+                    { id: 9, q: "Nên tập TDTT vào thời điểm nào trong ngày là tốt nhất?", options: ["Sáng sớm hoặc chiều tối", "Sau 12 giờ đêm", "Ngay sau khi ăn no", "Lúc cơ thể mệt mỏi nhất"], correct: "Sáng sớm hoặc chiều tối" },
+                    { id: 10, q: "Đặc điểm của quần áo tập luyện TDTT nên là:", options: ["Rộng, thoáng, thấm hút mồ hôi", "Chật, bó sát, không thấm mồ hôi", "Đồ jean", "Đồ vest"], correct: "Rộng, thoáng, thấm hút mồ hôi" },
+                    { id: 11, q: "Tác dụng của việc tắm sau khi tập luyện là:", options: ["Làm cơ thể lạnh ngay lập tức", "Loại bỏ mồ hôi, làm sạch da, thúc đẩy quá trình hồi phục", "Gây sốc nhiệt", "Không có tác dụng"], correct: "Loại bỏ mồ hôi, làm sạch da, thúc đẩy quá trình hồi phục" },
+                    { id: 12, q: "Nên tắm nước lạnh hay nước ấm sau khi tập luyện?", options: ["Nước lạnh", "Nước ấm (hoặc xen kẽ nóng lạnh)", "Tùy hứng", "Không tắm"], correct: "Nước ấm (hoặc xen kẽ nóng lạnh)" },
+                    { id: 13, q: "Thế nào là một chế độ ăn uống hợp lý cho người tập TDTT?", options: ["Ăn thật nhiều thịt", "Đủ calo, cân bằng các nhóm chất (protein, carb, fat, vitamin)", "Chỉ ăn rau", "Chỉ ăn trái cây"], correct: "Đủ calo, cân bằng các nhóm chất (protein, carb, fat, vitamin)" },
+                    { id: 14, q: "Tầm quan trọng của giấc ngủ đối với người tập là:", options: ["Không quan trọng", "Là thời gian cơ thể phục hồi tối đa, tổng hợp protein và sửa chữa cơ bắp", "Chỉ là nghỉ ngơi", "Giảm năng lượng"], correct: "Là thời gian cơ thể phục hồi tối đa, tổng hợp protein và sửa chữa cơ bắp" },
+                    { id: 15, q: "Nếu tập luyện trong môi trường ô nhiễm, người tập có nguy cơ mắc bệnh gì?", options: ["Bệnh ngoài da", "Bệnh đường hô hấp", "Bệnh tim mạch", "Tất cả các ý trên"], correct: "Bệnh đường hô hấp" },
+                    { id: 16, q: "Yêu cầu về ánh sáng trong phòng tập là:", options: ["Tối", "Đảm bảo đủ sáng, không quá chói", "Rất mờ", "Không cần ánh sáng"], correct: "Đảm bảo đủ sáng, không quá chói" },
+                    { id: 17, q: "Nhiệt độ tối ưu để tập luyện TDTT là khoảng:", options: ["Dưới 10 độ C", "20 - 25 độ C", "Trên 35 độ C", "Không quan trọng"], correct: "20 - 25 độ C" },
+                    { id: 18, q: "Trước khi tập luyện, nên uống bao nhiêu nước?", options: ["Không uống", "Uống một lượng vừa phải (200-300ml)", "Uống thật nhiều", "Uống nước ngọt"], correct: "Uống một lượng vừa phải (200-300ml)" },
+                    { id: 19, q: "Dấu hiệu nào cho thấy cơ thể bạn đã bị mất nước nghiêm trọng khi tập luyện?", options: ["Ra nhiều mồ hôi", "Nước tiểu vàng đậm, khô môi, chóng mặt", "Thấy khỏe", "Thấy buồn ngủ"], correct: "Nước tiểu vàng đậm, khô môi, chóng mặt" },
+                    { id: 20, q: "Trong khi tập, nên bổ sung nước bằng cách nào?", options: ["Uống một lần thật nhiều", "Uống từng ngụm nhỏ, đều đặn", "Không uống", "Uống bia"], correct: "Uống từng ngụm nhỏ, đều đặn" },
+                    { id: 21, q: "Việc sử dụng chất kích thích (rượu, bia) trước khi tập luyện sẽ:", options: ["Tăng sức mạnh", "Làm giảm hiệu suất, gây mất nước và chấn thương", "Không ảnh hưởng", "Giúp tập trung"], correct: "Làm giảm hiệu suất, gây mất nước và chấn thương" },
+                    { id: 22, q: "Nếu cảm thấy cơ thể bị ốm hoặc sốt, bạn có nên tập luyện không?", options: ["Nên tập nhẹ", "Nên nghỉ ngơi hoàn toàn", "Nên tập nặng để ra mồ hôi", "Nên tập như bình thường"], correct: "Nên nghỉ ngơi hoàn toàn" },
+                    { id: 23, q: "Các biện pháp vệ sinh trong giảng dạy TDTT là trách nhiệm của:", options: ["Chỉ học sinh", "Giáo viên và học sinh", "Chỉ giáo viên", "Chỉ nhà trường"], correct: "Giáo viên và học sinh" },
+                    { id: 24, q: "Để tránh say nắng khi tập ngoài trời, cần:", options: ["Mặc quần áo đen", "Đội mũ, uống đủ nước, tránh tập vào giờ nắng gắt (10h-16h)", "Tập thật nhanh", "Không cần che chắn"], correct: "Đội mũ, uống đủ nước, tránh tập vào giờ nắng gắt (10h-16h)" },
+                    { id: 25, q: "Vai trò của vitamin và khoáng chất trong dinh dưỡng TDTT là:", options: ["Cung cấp năng lượng chính", "Điều hòa các chức năng cơ thể, hỗ trợ phục hồi", "Chỉ làm no", "Không quan trọng"], correct: "Điều hòa các chức năng cơ thể, hỗ trợ phục hồi" },
+                    { id: 26, q: "Phần nào trong buổi tập có mục đích làm nóng cơ thể và chuẩn bị các hệ thống cơ quan cho hoạt động cường độ cao?", options: ["Phần cơ bản", "Phần chuẩn bị (Khởi động)", "Phần kết thúc", "Phần giãn cơ"], correct: "Phần chuẩn bị (Khởi động)" },
+                    { id: 27, q: "Đặc điểm của các bài tập trong phần chuẩn bị là:", options: ["Cường độ cao, khối lượng lớn", "Cường độ nhẹ, tăng dần, mang tính chất toàn thân", "Chỉ tập trung vào cơ bắp chính", "Không cần thiết"], correct: "Cường độ nhẹ, tăng dần, mang tính chất toàn thân" },
+                    { id: 28, q: "Phần chiếm thời gian lớn nhất và thực hiện các mục tiêu chính của buổi tập là:", options: ["Phần khởi động", "Phần cơ bản", "Phần kết thúc", "Phần giãn cơ"], correct: "Phần cơ bản" },
+                    { id: 29, q: "Mục đích của phần cơ bản là:", options: ["Hồi phục sức khỏe", "Phát triển các tố chất thể lực và kỹ năng chuyên môn", "Thả lỏng", "Chỉ làm nóng"], correct: "Phát triển các tố chất thể lực và kỹ năng chuyên môn" },
+                    { id: 30, q: "Phần nào nhằm mục đích đưa cơ thể về trạng thái ổn định và thúc đẩy hồi phục?", options: ["Phần cơ bản", "Phần kết thúc", "Phần chuẩn bị", "Phần giãn cơ"], correct: "Phần kết thúc" },
+                    { id: 31, q: "Các bài tập trong phần kết thúc có đặc điểm là:", options: ["Mạnh, nhanh", "Nhẹ nhàng, thả lỏng (đi bộ, xoa bóp)", "Tăng cường độ", "Chạy nước rút"], correct: "Nhẹ nhàng, thả lỏng (đi bộ, xoa bóp)" },
+                    { id: 32, q: "Trong một buổi tập, sự thay đổi nhịp tim diễn ra như thế nào?", options: ["Tăng dần trong khởi động, đạt đỉnh trong phần cơ bản, giảm dần trong phần kết thúc", "Tăng đều từ đầu đến cuối", "Giảm dần", "Không thay đổi"], correct: "Tăng dần trong khởi động, đạt đỉnh đỉnh trong phần cơ bản, giảm dần trong phần kết thúc" },
+                    { id: 33, q: "Việc không khởi động kỹ trước khi tập có thể dẫn đến:", options: ["Tiết kiệm thời gian", "Chấn thương cơ, khớp, và giảm hiệu suất", "Tăng sức bền", "Giảm nhịp tim"], correct: "Chấn thương cơ, khớp, và giảm hiệu suất" },
+                    { id: 34, q: "Thực phẩm nên ăn bao lâu trước khi tập luyện để có năng lượng tối ưu?", options: ["Ngay trước khi tập", "30 phút", "1 - 2 giờ", "5 - 6 giờ"], correct: "1 - 2 giờ" },
+                    { id: 35, q: "Yếu tố nào quan trọng nhất để đánh giá một buổi tập có hiệu quả không?", options: ["Thời gian tập", "Mức độ đạt được mục tiêu tập luyện đã đề ra", "Số lần ra mồ hôi", "Cảm giác mệt mỏi"], correct: "Mức độ đạt được mục tiêu tập luyện đã đề ra" },
+                    
+                    // Câu 36 - 70 (Phần 2)
+                    { id: 36, q: "Đặc điểm của các bài tập phần chuẩn bị là gì?", options: ["Bài tập có khối lượng nhỏ và cường độ vận động trung bình", "Bài tập có khối lượng nhỏ và cường độ vận động nhẹ, tăng dần", "Bài tập có khối lượng lớn và cường độ vận động lớn", "Bài tập có khối lượng lớn và cường độ vận động trung bình"], correct: "Bài tập có khối lượng nhỏ và cường độ vận động nhẹ, tăng dần" },
+                    { id: 37, q: "Mục đích của phần chuẩn bị là gì?", options: ["Giúp người tập giảm dần khối lượng dự trữ như ATP, CP glycogen", "Giúp người tập có cảm giác vui tươi, hưng phấn, chuẩn bị cơ thể cho hoạt động cường độ cao", "Giúp người tập tăng cường các tố chất thể lực", "Giúp người tập giảm sự mệt mỏi"], correct: "Giúp người tập có cảm giác vui tươi, hưng phấn, chuẩn bị cơ thể cho hoạt động cường độ cao" },
+                    { id: 38, q: "Đặc điểm chung của các bài tập phần cơ bản là gì?", options: ["Các bài tập có khối lượng nhỏ và cường độ vận động trung bình", "Các bài tập có khối lượng nhỏ và cường độ vận động lớn", "Các bài tập có khối lượng lớn và cường độ vận động trung bình", "Các bài tập có khối lượng lớn và cường độ vận động lớn"], correct: "Các bài tập có khối lượng lớn và cường độ vận động lớn" },
+                    { id: 39, q: "Mục đích của phần cơ bản trong một buổi tập là gì?", options: ["Thúc đẩy quá trình hồi phục", "Thực hiện mục đích, nhiệm vụ chính của buổi tập, phát triển tố chất thể lực", "Đưa cơ thể vào trạng thái sẵn sàng", "Giảm sự mệt mỏi"], correct: "Thực hiện mục đích, nhiệm vụ chính của buổi tập, phát triển tố chất thể lực" },
+                    { id: 40, q: "Phần nào giúp hồi phục lại dự trữ năng lượng trong cơ thể như ATP, CP Glycogen...?", options: ["Phần cơ bản", "Phần kết thúc", "Phần chuẩn bị", "Phần Chuẩn vị và kết thúc"], correct: "Phần kết thúc" },
+                    { id: 41, q: "Đặc điểm chung của các bài tập phần kết thúc là gì?", options: ["Bài tập là các động tác nhẹ nhàng mang tính chất thả lỏng như đi bộ, chơi các trò chơi thể thao nhẹ nhàng, xoa bóp,...", "Các bài tập có khối lượng nhỏ và cường độ vận động trung bình", "Các bài tập có khối lượng lớn và cường độ vận động trung bình", "Các bài tập có khối lượng lớn và cường độ vận động lớn"], correct: "Bài tập là các động tác nhẹ nhàng mang tính chất thả lỏng như đi bộ, chơi các trò chơi thể thao nhẹ nhàng, xoa bóp,..." },
+                    { id: 42, q: "Mục đích của phần kết thúc trong một buổi tập là gì?", options: ["Giúp người tập hưng phấn để tập luyện", "Giúp người tập tăng cường các tố chất thể lực", "Giúp cho cơ thể người tập nhanh chóng hồi phục lại sức khỏe, hồi phục lại dự trữ năng lượng trong cơ thể như ATP, CP Glycogen....", "Giúp cho người tập giảm dần khối lượng dự trữ như ATP, CP glycogen"], correct: "Giúp cho cơ thể người tập nhanh chóng hồi phục lại sức khỏe, hồi phục lại dự trữ năng lượng trong cơ thể như ATP, CP Glycogen...." },
+                    { id: 43, q: "Tại sao sau khi kết thúc buổi tập ta phải tiến hành thúc đẩy quá trình hồi phục bằng các biện pháp vật lý trị liệu, y sinh học?", options: ["Giúp người tập có cảm giác thoải mái", "Giúp cơ thể nhanh chóng quay lại trạng thái cân bằng, sẵn sàng cho buổi tập tiếp theo", "Giúp tăng cơ bắp", "Giúp giảm cân"], correct: "Giúp cơ thể nhanh chóng quay lại trạng thái cân bằng, sẵn sàng cho buổi tập tiếp theo" },
+                    { id: 44, q: "Nên làm gì nếu cảm thấy chóng mặt, buồn nôn trong quá trình tập luyện?", options: ["Tập tiếp tục", "Ngừng tập, tìm nơi thoáng mát, uống nước", "Uống thuốc giảm đau", "Ăn thêm"], correct: "Ngừng tập, tìm nơi thoáng mát, uống nước" },
+                    { id: 45, q: "Hệ thống thần kinh được hồi phục lại trạng thái cân bằng trong phần nào của buổi tập?", options: ["Phần cơ bản", "Phần kết thúc", "Phần chuẩn bị", "Toàn bộ buổi tập"], correct: "Phần kết thúc" },
+                    { id: 46, q: "Để đảm bảo vệ sinh trong khi tập, điều gì là quan trọng nhất?", options: ["Tập thật nặng", "Sử dụng khăn riêng, đảm bảo dụng cụ sạch sẽ", "Không quan trọng", "Uống nước chung"], correct: "Sử dụng khăn riêng, đảm bảo dụng cụ sạch sẽ" },
+                    { id: 47, q: "Chế độ ngủ hợp lý cho vận động viên là:", options: ["5 giờ/ngày", "8 - 10 giờ/ngày", "12 giờ/ngày", "Không cần ngủ trưa"], correct: "8 - 10 giờ/ngày" },
+                    { id: 48, q: "Mục đích của việc xoa bóp sau khi tập luyện là:", options: ["Gây đau đớn", "Giúp cơ thư giãn, tăng tuần hoàn máu, loại bỏ acid lactic", "Làm nóng cơ", "Tăng cường độ tập"], correct: "Giúp cơ thư giãn, tăng tuần hoàn máu, loại bỏ acid lactic" },
+                    { id: 49, q: "Nếu tập luyện vào buổi tối, bạn nên ăn bữa cuối cùng (nhẹ) trước khi tập bao lâu?", options: ["30 phút", "1 giờ", "2 - 3 giờ", "Ngay trước khi tập"], correct: "1 - 2 giờ" },
+                    { id: 50, q: "Loại phòng tập nào tốt nhất về mặt vệ sinh?", options: ["Phòng kín, không cửa sổ", "Phòng có hệ thống thông gió, điều hòa tốt, sạch sẽ", "Phòng bụi bặm", "Phòng ẩm ướt"], correct: "Phòng có hệ thống thông gió, điều hòa tốt, sạch sẽ" },
+                    { id: 51, q: "Vệ sinh tâm lý trong TDTT đề cập đến:", options: ["Sự sạch sẽ của dụng cụ", "Trạng thái tinh thần, sự tập trung và giảm căng thẳng", "Chỉ là ngủ đủ", "Chỉ là ăn uống"], correct: "Trạng thái tinh thần, sự tập trung và giảm căng thẳng" },
+                    { id: 52, q: "Tại sao không nên tập TDTT khi đang bị cảm lạnh nặng?", options: ["Vì không muốn lây cho người khác", "Vì tập luyện làm tăng áp lực lên tim và hệ hô hấp", "Vì sẽ bị phạt", "Vì thấy lạnh"], correct: "Vì tập luyện làm tăng áp lực lên tim và hệ hô hấp" },
+                    { id: 53, q: "Nguyên tắc cơ bản của chế độ dinh dưỡng là:", options: ["Cân bằng và đa dạng", "Ăn nhiều một loại thức ăn", "Ăn ít nhất có thể", "Không cần vitamin"], correct: "Cân bằng và đa dạng" },
+                    { id: 54, q: "Việc sử dụng doping trong thể thao là vi phạm nguyên tắc:", options: ["Kinh tế", "Vệ sinh", "Đạo đức và công bằng", "Thể chất"], correct: "Đạo đức và công bằng" },
+                    { id: 55, q: "Để phòng tránh các bệnh ngoài da khi tập, cần phải:", options: ["Mặc quần áo bó sát", "Tắm rửa sạch sẽ, thay quần áo khô sau khi tập", "Không cần tắm", "Dùng chung khăn"], correct: "Tắm rửa sạch sẽ, thay quần áo khô sau khi tập" },
+                    { id: 56, q: "Nên tập luyện thể chất ít nhất bao nhiêu phút mỗi ngày?", options: ["10 phút", "30 phút", "60 phút", "120 phút"], correct: "30 phút" },
+                    { id: 57, q: "Độ ẩm lý tưởng trong phòng tập là bao nhiêu?", options: ["0%", "50% - 60%", "100%", "Không quan trọng"], correct: "50% - 60%" },
+                    { id: 58, q: "Hệ thống thông gió trong phòng tập có vai trò gì?", options: ["Làm mát", "Cung cấp oxy và loại bỏ CO2", "Tạo tiếng ồn", "Tăng nhiệt độ"], correct: "Cung cấp oxy và loại bỏ CO2" },
+                    { id: 59, q: "Trong các môn thể thao dưới nước, biện pháp vệ sinh quan trọng nhất là:", options: ["Vệ sinh tai, mắt, mũi sau khi bơi", "Chỉ bơi nhanh", "Không cần tắm", "Uống nước hồ bơi"], correct: "Vệ sinh tai, mắt, mũi sau khi bơi" },
+                    { id: 60, q: "Thực phẩm giàu chất xơ nên được ưu tiên:", options: ["Trước khi tập", "Sau khi tập", "Trong bữa ăn chính hằng ngày", "Không cần"], correct: "Trong bữa ăn chính hằng ngày" },
+                    { id: 61, q: "Tại sao cần tránh tập luyện khi thời tiết quá lạnh?", options: ["Vì lạnh", "Vì tăng nguy cơ chấn thương cơ, khớp, và bệnh hô hấp", "Vì tốn kém", "Vì không vui"], correct: "Vì tăng nguy cơ chấn thương cơ, khớp, và bệnh hô hấp" },
+                    { id: 62, q: "Điều gì xảy ra nếu bạn ngủ không đủ giấc khi tập luyện nặng?", options: ["Tăng hiệu suất", "Hồi phục chậm, giảm sức mạnh và khả năng tập trung", "Tăng cân", "Giảm stress"], correct: "Hồi phục chậm, giảm sức mạnh và khả năng tập trung" },
+                    { id: 63, q: "Khuyến nghị về việc kiểm tra sức khỏe định kỳ cho người tập luyện là:", options: ["Không cần thiết", "Ít nhất 6 tháng - 1 năm/lần", "Chỉ khi bị ốm", "10 năm/lần"], correct: "Ít nhất 6 tháng - 1 năm/lần" },
+                    { id: 64, q: "Việc sử dụng giày thể thao không phù hợp sẽ gây ra:", options: ["Đẹp hơn", "Tăng nguy cơ chấn thương bàn chân, cổ chân và khớp gối", "Chạy nhanh hơn", "Không ảnh hưởng"], correct: "Tăng nguy cơ chấn thương bàn chân, cổ chân và khớp gối" },
+                    { id: 65, q: "Nên chờ bao lâu sau khi ăn một bữa ăn lớn mới bắt đầu tập luyện?", options: ["15 phút", "1 giờ", "2 - 3 giờ", "Ngay lập tức"], correct: "2 - 3 giờ" },
+                    { id: 66, q: "Tác dụng của việc uống đủ nước trong TDTT là:", options: ["Giảm cân", "Duy trì thân nhiệt, bôi trơn khớp, vận chuyển chất dinh dưỡng", "Chỉ làm no bụng", "Tăng mỡ"], correct: "Duy trì thân nhiệt, bôi trơn khớp, vận chuyển chất dinh dưỡng" },
+                    { id: 67, q: "Phần hồi phục lại hệ thống thần kinh về trạng thái cân bằng, dập tắt các mệt mỏi là phần nào trong buổi tập?", options: ["Phần cơ bản", "Phần kết thúc", "Phần chuẩn bị", "Phần Chuẩn vị và kết thúc"], correct: "Phần kết thúc" },
+                    { id: 68, q: "Đặc điểm chung của các bài tập phần kết thúc là gì?", options: ["Bài tập là các động tác nhẹ nhàng mang tính chất thả lỏng như đi bộ, chơi các trò chơi thể thao nhẹ nhàng, xoa bóp,...", "Các bài tập có khối lượng nhỏ và cường độ vận động trung bình", "Các bài tập có khối lượng lớn và cường độ vận động trung bình", "Các bài tập có khối lượng lớn và cường độ vận động lớn"], correct: "Bài tập là các động tác nhẹ nhàng mang tính chất thả lỏng như đi bộ, chơi các trò chơi thể thao nhẹ nhàng, xoa bóp,..." },
+                    { id: 69, q: "Mục đích của phần kết thúc trong một buổi tập là gì?", options: ["Giúp người tập hưng phấn để tập luyện", "Giúp người tập tăng cường các tố chất thể lực", "Giúp cho cơ thể người tập nhanh chóng hồi phục lại sức khỏe, hồi phục lại dự trữ năng lượng trong cơ thể như ATP, CP Glycogen....", "Giúp cho người tập giảm dần khối lượng dự trữ như ATP, CP glycogen"], correct: "Giúp cho cơ thể người tập nhanh chóng hồi phục lại sức khỏe, hồi phục lại dự trữ năng lượng trong cơ thể như ATP, CP Glycogen...." },
+                    { id: 70, q: "Tại sao sau khi kết thúc buổi tập ta phải tiến hành thúc đẩy quá trình hồi phục bằng các biện pháp : vật lý trị liệu, y sinh học như xoa bóp bằng tay, bằng máy móc dụng cụ, tắm hơi, tắm nước ấm, ăn đủ chất dinh dưỡng và có thời gian ngủ đảm bảo tốt?", options: ["Giúp người tập có cảm giác thoải mái", "Giúp cơ thể nhanh chóng quay lại trạng thái cân bằng, sẵn sàng cho buổi tập tiếp theo", "Giúp tăng cơ bắp", "Giúp giảm cân"], correct: "Giúp cơ thể nhanh chóng quay lại trạng thái cân bằng, sẵn sàng cho buổi tập tiếp theo" },
+                ],
+
+                "Chương 3": [
+                    { id: 1, q: "Chấn thương trong TDTT là gì?", options: ["Chấn thương trong TDTT là những tổn thương về thực thể và chức năng do tập luyện và thi đấu TDTT.", "Chấn thương trong TDTT là những mệt mỏi của người tập khi tham gia tập luyện TDTT.", "Chấn thương trong TDTT là những vết xước, chảy máu và gãy xương.", "Chấn thương trong TDTT là những tổn thương hệ vận động trong cơ thể."], correct: "Chấn thương trong TDTT là những tổn thương về thực thể và chức năng do tập luyện và thi đấu TDTT." },
+                    { id: 2, q: "Nguyên nhân nào chiếm chủ yếu từ 30% - 60% các ca chấn thương trong TDTT?", options: ["Các bài tập không đảm bảo theo các nguyên tắc tập luyện.", "Do sai lầm trong phương pháp giảng dạy của huấn luyện viên hoặc giáo viên.", "Do các thiếu sót trong việc tổ chức tập luyện và thi đấu.", "Do khởi động không không kỹ trước khi tập luyện "], correct: "Do sai lầm trong phương pháp giảng dạy của huấn luyện viên hoặc giáo viên." },
+                    { id: 3, q: "Các tác nhân bên ngoài gây ra chấn thương trong TDTT là gì?", options: ["Do tuân thủ những yêu cầu về y tế và doo khởi động không kỹ và các bài tập không đảm bảo theo các nguyên tắc tập luyện.", "Do đảm bảo yêu cầu về điều kiện khí hậu và điều kiện vệ sinh; Do các hành vi đúng đắn của bản thân vận động viên. Do không tuân thủ những yêu cầu về y tế; Do khởi động không kỹ.", "Do sai lầm trong phương pháp giảng dạy của huấn luyện viên hoặc giáo viên; Các bài tập không đảm bảo theo các nguyên tắc tập luyện; Do các thiếu sót trong việc tổ chức tập luyện và thi đấu.", "Tất cả các ý trên."], correct: "Do sai lầm trong phương pháp giảng dạy của huấn luyện viên hoặc giáo viên; Các bài tập không đảm bảo theo các nguyên tắc tập luyện; Do các thiếu sót trong việc tổ chức tập luyện và thi đấu." },
+                    { id: 4, q: "Tác nhân nào là nguyên nhân chính gây ra chấn thương do bản thân người tập?", options: ["Trang phục không phù hợp", "Khởi động không kỹ, thể lực yếu hoặc quá mệt mỏi", "Sân tập xấu", "Thiếu ánh sáng"], correct: "Khởi động không kỹ, thể lực yếu hoặc quá mệt mỏi" },
+                    { id: 5, q: "Chấn thương do nguyên nhân nào dưới đây là thường gặp nhất?", options: ["Tai nạn giao thông", "Lao động nặng", "Tập luyện sai kỹ thuật, quá sức, hoặc môi trường tập không đảm bảo", "Ngủ sai tư thế"], correct: "Tập luyện sai kỹ thuật, quá sức, hoặc môi trường tập không đảm bảo" },
+                    { id: 6, q: "Chấn thương cấp tính là gì?", options: ["Chấn thương xảy ra từ từ theo thời gian", "Chấn thương xảy ra đột ngột do một tác động mạnh", "Chấn thương nhẹ", "Chấn thương mãn tính"], correct: "Chấn thương xảy ra đột ngột do một tác động mạnh" },
+                    { id: 7, q: "Chấn thương mãn tính là gì?", options: ["Chấn thương xảy ra đột ngột", "Chấn thương phát triển từ từ do quá tải lặp đi lặp lại", "Gãy xương", "Trật khớp"], correct: "Chấn thương phát triển từ từ do quá tải lặp đi lặp lại" },
+                    { id: 8, q: "Nguyên tắc P.R.I.C.E được áp dụng cho loại chấn thương nào?", options: ["Chấn thương mãn tính", "Chấn thương cấp tính (bong gân, căng cơ)", "Chỉ gãy xương", "Chỉ vết thương hở"], correct: "Chấn thương cấp tính (bong gân, căng cơ)" },
+                    { id: 9, q: "Chữ 'R' trong nguyên tắc P.R.I.C.E. có nghĩa là gì?", options: ["Run (Chạy)", "Rest (Nghỉ ngơi)", "Recover (Hồi phục)", "Resist (Chống lại)"], correct: "Rest (Nghỉ ngơi)" },
+                    { id: 10, q: "Chữ 'I' trong nguyên tắc P.R.I.C.E. có nghĩa là gì?", options: ["Immobilize (Bất động)", "Ice (Chườm lạnh)", "Ignore (Bỏ qua)", "Inspect (Kiểm tra)"], correct: "Ice (Chườm lạnh)" },
+                    { id: 11, q: "Chườm lạnh nên được thực hiện trong khoảng thời gian bao lâu?", options: ["1 phút", "15 - 20 phút/lần, lặp lại sau mỗi 2-3 giờ", "30 phút", "1 giờ"], correct: "15 - 20 phút/lần, lặp lại sau mỗi 2-3 giờ" },
+                    { id: 12, q: "Chữ 'C' trong nguyên tắc P.R.I.C.E. có nghĩa là gì?", options: ["Cover (Che đậy)", "Compress (Băng ép)", "Call (Gọi)", "Clean (Làm sạch)"], correct: "Compress (Băng ép)" },
+                    { id: 13, q: "Chữ 'E' trong nguyên tắc P.R.I.C.E. có nghĩa là gì?", options: ["Eat (Ăn)", "Elevate (Nâng cao chi)", "Exercise (Tập luyện)", "Examine (Khám)"], correct: "Elevate (Nâng cao chi)" },
+                    { id: 14, q: "Khi bị căng cơ nhẹ, điều trị ban đầu đúng là:", options: ["Chườm nóng ngay lập tức", "Áp dụng P.R.I.C.E.", "Tiếp tục tập luyện", "Uống rượu"], correct: "Áp dụng P.R.I.C.E." },
+                    { id: 15, q: "Dấu hiệu của chấn thương khớp (bong gân) là:", options: ["Không đau", "Sưng, đau, bầm tím và khó cử động khớp", "Chỉ hơi mỏi", "Chỉ nóng"], correct: "Sưng, đau, bầm tím và khó cử động khớp" },
+                    { id: 16, q: "Việc chườm nóng nên được thực hiện vào thời điểm nào sau chấn thương cấp tính?", options: ["Ngay lập tức", "Sau 48 - 72 giờ (khi sưng đã giảm)", "Không bao giờ", "Chỉ chườm nóng"], correct: "Sau 48 - 72 giờ (khi sưng đã giảm)" },
+                    { id: 17, q: "Nếu nghi ngờ gãy xương, việc cần làm ngay là:", options: ["Di chuyển chi bị gãy", "Bất động chi bị gãy và gọi cấp cứu", "Chườm nóng", "Tự nắn xương"], correct: "Bất động chi bị gãy và gọi cấp cứu" },
+                    { id: 18, q: "Chấn thương đầu có dấu hiệu mất ý thức hoặc nôn mửa cần:", options: ["Nghỉ ngơi tại chỗ", "Đưa đi khám bác sĩ ngay lập tức", "Chỉ chườm lạnh", "Cho uống nước"], correct: "Đưa đi khám bác sĩ ngay lập tức" },
+                    { id: 19, q: "Mục đích của việc bất động (Immobilize) chi bị thương là:", options: ["Giảm đau, tránh làm tổn thương nặng hơn", "Làm đẹp", "Tăng khả năng vận động", "Không có tác dụng"], correct: "Giảm đau, tránh làm tổn thương nặng hơn" },
+                    { id: 20, q: "Việc đeo dụng cụ bảo hộ (bó gối, bó khuỷu tay) có tác dụng gì?", options: ["Làm yếu cơ", "Hạn chế cử động quá mức, giảm nguy cơ chấn thương", "Làm tăng nguy cơ chấn thương", "Không cần thiết"], correct: "Hạn chế cử động quá mức, giảm nguy cơ chấn thương" },
+                    { id: 21, q: "Lỗi sai phổ biến trong sơ cứu bong gân là:", options: ["Nghỉ ngơi", "Chườm lạnh và xoa bóp bằng dầu nóng/rượu thuốc ngay lập tức", "Băng ép", "Nâng cao chi"], correct: "Chườm lạnh và xoa bóp bằng dầu nóng/rượu thuốc ngay lập tức" },
+                    { id: 22, q: "Trong quá trình hồi phục chấn thương, điều quan trọng nhất là:", options: ["Tập luyện trở lại ngay", "Tuân thủ hướng dẫn của bác sĩ và chuyên gia vật lý trị liệu", "Ăn nhiều", "Ngủ ít"], correct: "Tuân thủ hướng dẫn của bác sĩ và chuyên gia vật lý trị liệu" },
+                    { id: 23, q: "Biện pháp phòng tránh chấn thương hiệu quả nhất là:", options: ["Chỉ khởi động", "Luyện tập đúng kỹ thuật, khởi động kỹ, tăng tiến từ từ", "Chỉ mang giày đắt tiền", "Uống thuốc"], correct: "Luyện tập đúng kỹ thuật, khởi động kỹ, tăng tiến từ từ" },
+                    { id: 24, q: "Nguyên tắc tăng tiến trong huấn luyện có nghĩa là:", options: ["Tập thật nặng ngay từ đầu", "Tăng dần khối lượng và cường độ tập luyện một cách hợp lý", "Tập luôn luôn nhẹ", "Không thay đổi bài tập"], correct: "Tăng dần khối lượng và cường độ tập luyện một cách hợp lý" },
+                    { id: 25, q: "Điều gì xảy ra nếu bạn bỏ qua chấn thương nhẹ và tiếp tục tập luyện?", options: ["Chấn thương tự lành", "Chấn thương dễ trở nên mãn tính và nặng hơn", "Tăng sức chịu đựng", "Giảm đau"], correct: "Chấn thương dễ trở nên mãn tính và nặng hơn" },
+                    { id: 26, q: "Để phòng tránh chấn thương, người tập cần hiểu rõ mối quan hệ giữa các nội dung trong huấn luyện, đó là những nội dung nào?", options: ["Kỹ thuật và thể lực.", "Kỹ thuật, chiến thuật, tố chất thể lực, đạo đức.", "Kỹ thuật và chiến thuật.", "Đạo đức, trí tuệ và nghị lực."], correct: "Kỹ thuật, chiến thuật, tố chất thể lực, đạo đức." },
+                    { id: 27, q: "Phương pháp nào dưới đây là phương pháp để phòng tránh chấn thương?", options: ["Để bụng rỗng khi tham gia tập luyện TDTT.", "Luôn uống 2L – 3L nước mỗi ngày.", "Khởi động tốt trước khi tham gia các buổi tập luyện và thi đấu.", "Thực hiện tốt các chế độ ăn, uống, ngủ và nghỉ hằng ngày."], correct: "Khởi động tốt trước khi tham gia các buổi tập luyện và thi đấu." },
+                    { id: 28, q: "Nguyên tắc huấn luyện nào cần đặc biệt tuân thủ để phòng tránh chấn thương?", options: ["Nguyên tắc tăng tiến.", "Nguyên tắc trực quan.", "Nguyên tắc tự giác, tích cực.", "Nguyên tắc tập từ khó đến dễ."], correct: "Nguyên tắc tăng tiến." },
+                    { id: 29, q: "Nhằm phòng tránh chấn thương cho người tập, người cán bộ phụ trách về y học thể thao có nhiệm vụ gì?", options: ["Kiểm tra sức khỏe thường xuyên, chẩn đoán, xác định loại trừ các yếu tố nguy cơ gây ra chấn thương cho người tập.", "Chữa trị cho người tập khi gặp chấn thương.", "Tìm hiểu những nguyên nhân gây ra chấn thương trong quá trình tập luyện.", "Kiểm tra sức khỏe thường xuyên và kê đơn những loại thuốc có tác dụng kích thích cơ. "], correct: "Kiểm tra sức khỏe thường xuyên, chẩn đoán, xác định loại trừ các yếu tố nguy cơ gây ra chấn thương cho người tập." },
+                    { id: 30, q: "Để buổi tập đạt hiệu quả...", options: ["Tập thật nặng", "Khởi động kỹ", "Tập đúng kỹ thuật", "Uống đủ nước"], correct: "Tập đúng kỹ thuật" },
+                ]
+            };
+
+            // Cấu trúc phân chia chương/phần
+            const CHAPTER_CONFIG = {
+                '1_1': { title: 'Chương 1 (Câu 1-25)', data: QUESTION_DATA['Chương 1'].slice(0, 25) },
+                '1_2': { title: 'Chương 1 (Câu 26-50)', data: QUESTION_DATA['Chương 1'].slice(25, 50) },
+                '2_1': { title: 'Chương 2 (Câu 1-35)', data: QUESTION_DATA['Chương 2'].slice(0, 35) },
+                '2_2': { title: 'Chương 2 (Câu 36-70)', data: QUESTION_DATA['Chương 2'].slice(35, 70) },
+                '3_1': { title: 'Chương 3 (Toàn bộ)', data: QUESTION_DATA['Chương 3'] }
+            };
+
+            // Trạng thái ứng dụng
+            let currentState = {
+                currentChapterKey: '1_1',
+                answers: {}, // Lưu trữ đáp án người dùng cho từng chương/phần. Ví dụ: { '1_1': { 1: 'Đáp án A', 2: 'Đáp án B' } }
+                score: { correct: 0, total: 0 }
+            };
+
+            // ##########################################################################
+            // #                            CÁC HÀM XỬ LÝ CHÍNH                         #
+            // ##########################################################################
+
+            /**
+            * Tải trạng thái đáp án từ localStorage
+            */
+            function loadState() {
+                try {
+                    const savedState = localStorage.getItem('quizState');
+                    if (savedState) {
+                        const parsedState = JSON.parse(savedState);
+                        currentState.answers = parsedState.answers || {};
+                        currentState.currentChapterKey = parsedState.currentChapterKey || '1_1';
+                    }
+                } catch (e) {
+                    console.error("Không thể tải trạng thái từ localStorage", e);
+                    currentState.answers = {};
+                }
+            }
+
+            /**
+            * Lưu trạng thái đáp án vào localStorage
+            */
+            function saveState() {
+                try {
+                    localStorage.setItem('quizState', JSON.stringify({
+                        answers: currentState.answers,
+                        currentChapterKey: currentState.currentChapterKey
+                    }));
+                } catch (e) {
+                    console.error("Không thể lưu trạng thái vào localStorage", e);
+                }
+            }
+
+            /**
+            * Xây dựng và hiển thị giao diện câu hỏi cho chương/phần hiện tại.
+            * @param {string} chapterKey - Khóa của chương/phần (ví dụ: '1_1')
+            */
+            function renderQuestions(chapterKey) {
+                currentState.currentChapterKey = chapterKey;
+                const config = CHAPTER_CONFIG[chapterKey];
+                const questions = config.data;
+                const container = document.getElementById('question-container');
+                container.innerHTML = '';
+                
+                // Lấy đáp án đã lưu cho chương/phần này
+                const chapterAnswers = currentState.answers[chapterKey] || {};
+
+                let html = '';
+                let currentQuestionNumber = 1;
+                
+                // Xây dựng HTML cho từng câu hỏi
+                questions.forEach((q, index) => {
+                    const globalQuestionIndex = index + 1; // Số thứ tự câu hỏi trong phần
+                    const isAnswered = !!chapterAnswers[q.id];
+                    const userChoice = chapterAnswers[q.id];
+
+                    // Câu hỏi Card
+                    html += `
+                        <div id="q-${q.id}" data-q-id="${q.id}" class="question-card bg-white p-6 rounded-xl shadow-lg border border-gray-100 transition duration-300 hover:shadow-xl">
+                            <p class="text-xl font-semibold mb-4 text-gray-800">
+                                <span class="text-indigo-600 mr-2">Câu ${globalQuestionIndex}:</span> ${q.q}
+                            </p>
+                            <div class="space-y-3">
+                    `;
+                    
+                    // Các lựa chọn
+                    q.options.forEach((option, optionIndex) => {
+                        const optionChar = String.fromCharCode(65 + optionIndex); // A, B, C, D
+                        const isCorrect = option === q.correct;
+                        const isUserChoice = option === userChoice;
+                        
+                        let choiceClasses = "option-choice block w-full text-left p-3 rounded-lg border-2 cursor-pointer transition duration-150 ease-in-out ";
+
+                        // Nếu đã trả lời
+                        if (isAnswered) {
+                            choiceClasses += "pointer-events-none "; // Vô hiệu hóa click
+                            if (isUserChoice && isCorrect) {
+                                choiceClasses += "correct-answer border-green-500 shadow-md";
+                            } else if (isUserChoice && !isCorrect) {
+                                choiceClasses += "wrong-answer border-red-500 shadow-md";
+                            } else if (isCorrect) {
+                                choiceClasses += "correct-choice border-green-500 text-white shadow-md";
+                            } else {
+                                choiceClasses += "bg-gray-50 text-gray-600 border-gray-200";
+                            }
+                        } else {
+                            // Chưa trả lời
+                            choiceClasses += "bg-gray-50 text-gray-800 border-gray-200 hover:bg-indigo-50 hover:border-indigo-400";
+                        }
+
+                        html += `
+                            <button data-q-id="${q.id}" data-choice="${option}" class="${choiceClasses}">
+                                <span class="font-bold mr-2">${optionChar}.</span> ${option}
+                            </button>
+                        `;
+                    });
+
+                    // Hiển thị đáp án đúng nếu đã trả lời sai
+                    if (isAnswered && chapterAnswers[q.id] !== q.correct) {
+                        html += `
+                            <div class="mt-4 p-3 rounded-lg bg-red-100 border border-red-400 text-red-800 font-medium">
+                                ❌ Bạn chọn sai. Đáp án đúng là: <span class="font-bold">${q.correct}</span>
+                            </div>
+                        `;
+                    }
+
+                    html += `
+                            </div>
+                        </div>
+                    `;
+                });
+
+                container.innerHTML = html;
+                updateScore(chapterKey);
+                setActiveNavButton(chapterKey);
+                updateCurrentTitle(config.title);
+
+                // Gắn sự kiện click vào các nút lựa chọn
+                document.querySelectorAll('.option-choice').forEach(button => {
+                    button.addEventListener('click', handleAnswerClick);
+                });
+            }
+
+            /**
+            * Xử lý khi người dùng chọn một đáp án.
+            * @param {Event} event 
+            */
+            function handleAnswerClick(event) {
+                const button = event.currentTarget;
+                const questionId = parseInt(button.dataset.qId);
+                const choice = button.dataset.choice;
+                const chapterKey = currentState.currentChapterKey;
+
+                // Lấy câu hỏi từ cấu hình
+                const question = CHAPTER_CONFIG[chapterKey].data.find(q => q.id === questionId);
+                if (!question) return;
+
+                // 1. Lưu đáp án vào State
+                if (!currentState.answers[chapterKey]) {
+                    currentState.answers[chapterKey] = {};
+                }
+                currentState.answers[chapterKey][questionId] = choice;
+                saveState();
+
+                // 2. Render lại phần tử câu hỏi đó để hiển thị kết quả
+                const isCorrect = choice === question.correct;
+                
+                // Cập nhật giao diện của tất cả các lựa chọn
+                const optionButtons = button.parentElement.querySelectorAll('.option-choice');
+                optionButtons.forEach(optBtn => {
+                    const optChoice = optBtn.dataset.choice;
+                    const optIsCorrect = optChoice === question.correct;
+                    const optIsUserChoice = optChoice === choice;
+                    
+                    // Vô hiệu hóa và xóa hover
+                    optBtn.classList.add('pointer-events-none');
+                    optBtn.classList.remove('hover:bg-indigo-50', 'hover:border-indigo-400');
+
+                    if (optIsUserChoice && optIsCorrect) {
+                        // Đúng và chọn
+                        optBtn.className = 'option-choice block w-full text-left p-3 rounded-lg border-2 transition duration-150 ease-in-out correct-answer border-green-500 shadow-md';
+                    } else if (optIsUserChoice && !optIsCorrect) {
+                        // Sai và chọn
+                        optBtn.className = 'option-choice block w-full text-left p-3 rounded-lg border-2 transition duration-150 ease-in-out wrong-answer border-red-500 shadow-md';
+                    } else if (optIsCorrect) {
+                        // Đáp án đúng (chưa chọn)
+                        optBtn.className = 'option-choice block w-full text-left p-3 rounded-lg border-2 transition duration-150 ease-in-out correct-choice border-green-500 text-white shadow-md';
+                    } else {
+                        // Lựa chọn khác
+                        optBtn.classList.add('bg-gray-50', 'text-gray-600', 'border-gray-200');
+                    }
+                });
+                
+                // 3. Hiển thị thông báo lỗi nếu sai
+                if (!isCorrect) {
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'mt-4 p-3 rounded-lg bg-red-100 border border-red-400 text-red-800 font-medium';
+                    errorDiv.innerHTML = `❌ Bạn chọn sai. Đáp án đúng là: <span class="font-bold">${question.correct}</span>`;
+                    button.parentElement.appendChild(errorDiv);
+                }
+
+                // 4. Cập nhật điểm
+                updateScore(chapterKey);
+            }
+
+            /**
+            * Tính toán và cập nhật điểm số.
+            * @param {string} chapterKey - Khóa của chương/phần
+            */
+            function updateScore(chapterKey) {
+                const questions = CHAPTER_CONFIG[chapterKey].data;
+                const answers = currentState.answers[chapterKey] || {};
+
+                let correctCount = 0;
+                let totalAnswered = 0;
+
+                questions.forEach(q => {
+                    const userAnswer = answers[q.id];
+                    if (userAnswer) {
+                        totalAnswered++;
+                        if (userAnswer === q.correct) {
+                            correctCount++;
+                        }
+                    }
+                });
+
+                currentState.score = { correct: correctCount, total: questions.length };
+                document.getElementById('current-score').textContent = `${correctCount}/${questions.length} câu`;
+            }
+
+            /**
+            * Thiết lập trạng thái active cho nút điều hướng
+            * @param {string} activeKey - Khóa của chương/phần đang active
+            */
+            function setActiveNavButton(activeKey) {
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    if (btn.dataset.chapter === activeKey) {
+                        // Active style
+                        btn.classList.remove('bg-indigo-100', 'hover:bg-indigo-200', 'text-indigo-800');
+                        btn.classList.add('bg-indigo-600', 'hover:bg-indigo-700', 'text-white', 'shadow-md');
+                    } else {
+                        // Inactive style
+                        btn.classList.add('bg-indigo-100', 'hover:bg-indigo-200', 'text-indigo-800');
+                        btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700', 'text-white', 'shadow-md');
+                    }
+                });
+            }
+
+            /**
+            * Cập nhật tiêu đề hiện tại
+            * @param {string} title 
+            */
+            function updateCurrentTitle(title) {
+                document.getElementById('current-title').textContent = title;
+            }
+
+            /**
+            * Xử lý sự kiện "Làm lại phần"
+            */
+            function handleReset() {
+                if (confirm("Bạn có chắc chắn muốn làm lại phần này? Mọi đáp án đã chọn sẽ bị xóa.")) {
+                    const chapterKey = currentState.currentChapterKey;
+                    
+                    // 1. Xóa đáp án khỏi state
+                    if (currentState.answers[chapterKey]) {
+                        delete currentState.answers[chapterKey];
+                    }
+                    saveState();
+
+                    // 2. Render lại để reset giao diện
+                    renderQuestions(chapterKey);
+
+                    // 3. Thông báo thành công
+                    Toast.show("Đã xóa kết quả phần này. Bắt đầu làm lại!");
+                }
+            }
+            
+            // ##########################################################################
+            // #                               TOAST UTILITY                            #
+            // ##########################################################################
+            const Toast = {
+                show(message) {
+                    const toastContainer = document.createElement('div');
+                    toastContainer.id = 'custom-toast-container';
+                    toastContainer.className = 'fixed bottom-5 right-5 z-50 transition-transform duration-300 ease-out transform translate-y-full';
+                    toastContainer.innerHTML = `
+                        <div class="bg-indigo-600 text-white px-4 py-2 rounded-lg shadow-xl flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                            </svg>
+                            <span>${message}</span>
+                        </div>
+                    `;
+                    document.body.appendChild(toastContainer);
+
+                    // Hiển thị
+                    setTimeout(() => {
+                        toastContainer.classList.remove('translate-y-full');
+                        toastContainer.classList.add('translate-y-0');
+                    }, 10);
+
+                    // Tự động ẩn sau 3 giây
+                    setTimeout(() => {
+                        toastContainer.classList.remove('translate-y-0');
+                        toastContainer.classList.add('translate-y-full');
+                        setTimeout(() => {
+                            document.body.removeChild(toastContainer);
+                        }, 300);
+                    }, 3000);
+                }
+            };
+
+
+            // ##########################################################################
+            // #                            KHỞI TẠO ỨNG DỤNG                           #
+            // ##########################################################################
+            document.addEventListener('DOMContentLoaded', () => {
+                loadState();
+                renderQuestions(currentState.currentChapterKey);
+                
+                // Gắn sự kiện cho các nút điều hướng
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const chapterKey = e.currentTarget.dataset.chapter;
+                        renderQuestions(chapterKey);
+                        saveState(); // Lưu trạng thái chương đang xem
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    });
+                });
+
+                // Gắn sự kiện cho nút "Làm lại phần"
+                document.getElementById('reset-button').addEventListener('click', handleReset);
+            });
+
+        </script>
+    </body>
+    </html>
